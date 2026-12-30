@@ -1,0 +1,4 @@
+public/sql-wasm.js
+public/sql-wasm.wasm
+node_modules
+dist
