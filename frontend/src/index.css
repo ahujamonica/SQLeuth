@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #1B2733; color: #E3EAE2; overflow-x: hidden; }
+body { font-family: 'Instrument Sans', sans-serif; }
+h1, h2, h3 { font-family: 'Bricolage Grotesque', sans-serif; }
+:focus-visible { outline: 2px solid #D7263D; outline-offset: 2px; }
+.svg-focus:focus-visible { outline: none; }
+.svg-focus:focus-visible rect.card { stroke: #D7263D; stroke-width: 4; }
+
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.draw-line { stroke-dasharray: 1; animation: draw 0.7s ease-out both; }
+.grow-bar { transform-box: fill-box; transform-origin: left; animation: grow 0.6s ease-out both; }
+
+.hero-string { transition: d 300ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .draw-line, .grow-bar { animation: none !important; }
+  .hero-string { transition: none; }
+}
