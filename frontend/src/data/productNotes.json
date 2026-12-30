@@ -1,0 +1,135 @@
+{
+  "title": "Behind the build",
+  "intro": "SQLeuth started with a hunch from my own database classes. This page shows what I tested, what the evidence said, what changed because of it, and what I chose not to build.",
+  "survey": {
+    "n": 22,
+    "who": "Friends and classmates. 14 of the 22 were in their final year or had recently graduated, so most had studied SQL some time ago.",
+    "topicAverages": [
+      {
+        "topic": "SELECT and WHERE",
+        "average": 4.32
+      },
+      {
+        "topic": "GROUP BY",
+        "average": 4.32
+      },
+      {
+        "topic": "Set operators",
+        "average": 4.09
+      },
+      {
+        "topic": "JOINs",
+        "average": 4.05
+      },
+      {
+        "topic": "Normalization",
+        "average": 3.59
+      },
+      {
+        "topic": "Subqueries and conditional logic",
+        "average": 3.55
+      },
+      {
+        "topic": "Indexes",
+        "average": 3.27
+      },
+      {
+        "topic": "Window functions",
+        "average": 3.27
+      }
+    ],
+    "topicNote": "Self-rated confidence, 1 (low) to 5 (high).",
+    "findings": [
+      "17 of 22 answered a basic LEFT JOIN row-count question correctly. Of the 5 who did not, 4 had rated their own JOIN skill 4 out of 5 or higher.",
+      "17 of 22 had never used a diagram, animation or visual tool to learn SQL. All 5 who had said it helped.",
+      "Most people learn from YouTube (21 of 22) and college lectures (17). Only 5 use W3Schools or SQLBolt. Several mentioned asking ChatGPT in their written answers, although it was not an option on the form.",
+      "In 15 written answers about what to change, about 8 asked for visuals or animation, about 6 asked for practical real-world examples, and about 4 asked for one connected scenario instead of isolated examples. I counted these by hand, so treat them as approximate."
+    ]
+  },
+  "decisions": [
+    {
+      "decision": "Teach everything on one connected bank dataset",
+      "because": "About 4 of 15 written answers asked for one scenario linking every topic. Jumping between toy tables is what makes SQL feel like a list of unrelated tricks."
+    },
+    {
+      "decision": "Give 5 of the 13 cases to subqueries, window functions, indexes and normalization",
+      "because": "These were the lowest-rated topics, between 3.3 and 3.6 out of 5, while JOINs averaged 4.05."
+    },
+    {
+      "decision": "Keep joins, but as a bridge instead of the headline",
+      "because": "My starting hypothesis was that joins were the biggest pain point. The data disagreed. Joins stay in as a visual module because 5 of 22 still missed the basic question, and most of them felt confident."
+    },
+    {
+      "decision": "Make the visual the centre of every case",
+      "because": "Most respondents had never used a visual SQL tool, and everyone who had said it helped."
+    },
+    {
+      "decision": "Run the whole database in the browser",
+      "because": "No server means no setup, no running cost and no data leaving the learner's device."
+    }
+  ],
+  "cuts": [
+    {
+      "feature": "Free-text SQL editor",
+      "why": "It needs validation, error handling and safeguards, and it turns a guided tour into a different product. Guided cases come first."
+    },
+    {
+      "feature": "Upload your own data",
+      "why": "It needs parsing and size limits, and one shared dataset lets every learner see the same cases and the same results."
+    },
+    {
+      "feature": "Accounts, streaks and leaderboards",
+      "why": "They need a backend, and nobody in the survey asked for them."
+    },
+    {
+      "feature": "AI hint chat",
+      "why": "It adds cost and the risk of wrong explanations. Every explanation here is written by hand and every query is tested."
+    },
+    {
+      "feature": "More datasets",
+      "why": "One connected dataset is the point of the product."
+    }
+  ],
+  "metrics": {
+    "northStar": "Learners who complete at least 5 of the 13 cases in their first session",
+    "supporting": [
+      "Share of visitors who run the first case within 60 seconds of opening the board",
+      "Share of learners who tap \"Still confusing\" on each case",
+      "Self-rated SQL confidence before and after, from 1 to 5",
+      "Share of learners who finish all 13 cases"
+    ],
+    "guardrails": [
+      "Dataset load time stays reasonable on a normal connection",
+      "Query errors stay at zero"
+    ]
+  },
+  "roadmap": {
+    "now": [
+      "Launch the 13 cases and watch where learners drop off",
+      "Talk to five learners about the cases they found confusing"
+    ],
+    "next": [
+      "Rewrite the case with the highest \"Still confusing\" rate",
+      "Add five more cases on the lowest-rated topics"
+    ],
+    "later": [
+      "A guarded free-text SQL box, if learners ask for one",
+      "A second dataset on lending",
+      "Shareable links to a single case"
+    ],
+    "laterNote": "Later items are hypotheses. I will only build them if usage shows a need."
+  },
+  "limits": [
+    "The dataset is synthetic. It models Indian retail banking but contains no real customers, and some values, such as account balances, are unrealistically high.",
+    "The survey had 22 respondents, mostly friends and classmates, so it shows direction and not proof.",
+    "Confidence is self-reported and there is no control group, so I cannot claim SQLeuth causes learning.",
+    "Case 10 tests a popular fraud theory and the data does not support it. That is a finding about this dataset, not about real banks."
+  ],
+  "credits": {
+    "dataset": "Panda, A. (2026). Multi-Dimensional Banking Dataset for Fraud Research (Version 1) [Data set]. Mendeley Data. https://doi.org/10.17632/wsc4tkgk26.1",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Converted from CSV to a single SQLite file with primary and foreign key constraints added. Blank values are stored as NULL and true/false flags as 1/0. No other values were changed.",
+    "synthetic": "All records are synthetically generated and contain no real customer data."
+  }
+}

@@ -1,0 +1,583 @@
+{
+  "datasetFile": "/sqleuth.sqlite",
+  "cases": [
+    {
+      "id": 1,
+      "module": "Foundations",
+      "title": "The Big Balances",
+      "question": "Which active savings accounts hold more than 50 lakh rupees, richest first?",
+      "hint": "Think about which three tests an account must pass, and which word joins them.",
+      "concept": "WHERE, AND, ORDER BY",
+      "tables": [
+        "accounts"
+      ],
+      "deepDive": false,
+      "sql": "SELECT account_id, customer_id, bank_name, current_balance\nFROM accounts\nWHERE account_status = 'ACTIVE'\n  AND account_type = 'Savings'\n  AND current_balance > 5000000\nORDER BY current_balance DESC;",
+      "steps": [
+        {
+          "clause": "FROM",
+          "text": "Open the accounts table. It has one row for each of the 6,500 accounts."
+        },
+        {
+          "clause": "WHERE",
+          "text": "Keep only rows that pass all three tests. AND means every condition must be true. 5,000,000 rupees is 50 lakh."
+        },
+        {
+          "clause": "SELECT",
+          "text": "Show four columns instead of all ten. SELECT chooses columns; WHERE chooses rows."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Sort by balance, biggest first. DESC means descending."
+        }
+      ],
+      "insight": "WHERE decides which rows survive. SELECT decides which columns you see. The database actually reads FROM first, even though you write SELECT first.",
+      "visual": {
+        "type": "none"
+      },
+      "expectedRowCount": 278
+    },
+    {
+      "id": 2,
+      "module": "Foundations",
+      "title": "The Ten Biggest Moves",
+      "question": "Which ten transactions moved the most money?",
+      "hint": "Sort first, then cut the list. Which clause keeps only the top rows?",
+      "concept": "ORDER BY, LIMIT",
+      "tables": [
+        "transactions"
+      ],
+      "deepDive": false,
+      "sql": "SELECT transaction_id, amount, transaction_type, channel, status, sender_account\nFROM transactions\nORDER BY amount DESC\nLIMIT 10;",
+      "steps": [
+        {
+          "clause": "FROM",
+          "text": "Open the transactions table: 100,057 rows covering all of 2024."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Sort every transaction by amount, largest first."
+        },
+        {
+          "clause": "LIMIT",
+          "text": "Stop after the first 10 rows. Without LIMIT you would get all 100,057."
+        },
+        {
+          "clause": "SELECT",
+          "text": "Show only the columns an investigator would want to see first."
+        }
+      ],
+      "insight": "ORDER BY plus LIMIT is how you ask for a top-N list. It is one of the most common patterns in analytics.",
+      "visual": {
+        "type": "bar",
+        "x": "transaction_id",
+        "y": "amount",
+        "yLabel": "Amount (INR)",
+        "format": "inr"
+      },
+      "expectedRowCount": 10
+    },
+    {
+      "id": 3,
+      "module": "Connecting tables",
+      "title": "Who Owns What",
+      "question": "Who owns each account? Show every account next to its owner's name and city.",
+      "hint": "Each account stores a customer ID. Which table holds the name that goes with it?",
+      "concept": "INNER JOIN, primary and foreign keys",
+      "tables": [
+        "accounts",
+        "customers"
+      ],
+      "deepDive": false,
+      "sql": "SELECT a.account_id, c.full_name, c.city, a.account_type, a.bank_name\nFROM accounts AS a\nINNER JOIN customers AS c ON c.customer_id = a.customer_id\nORDER BY a.account_id;",
+      "steps": [
+        {
+          "clause": "FROM",
+          "text": "Start with accounts. AS a gives the table a short nickname so you can type less."
+        },
+        {
+          "clause": "INNER JOIN",
+          "text": "Bring in customers. INNER JOIN keeps only rows that have a partner on both sides."
+        },
+        {
+          "clause": "ON",
+          "text": "This is the matching rule: the customer_id stored in accounts must equal the customer_id in customers. That is the foreign key at work."
+        },
+        {
+          "clause": "SELECT",
+          "text": "Pick columns from both tables. The prefix (a. or c.) says which table each column comes from."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Sort by account number so the result is easy to scan."
+        }
+      ],
+      "insight": "A foreign key is a pointer: accounts.customer_id points at customers.customer_id. A join follows that pointer. One customer can own several accounts, so one customer row can match many account rows.",
+      "visual": {
+        "type": "join",
+        "kind": "inner",
+        "leftTable": "accounts",
+        "rightTable": "customers",
+        "leftSql": "SELECT account_id, customer_id FROM accounts WHERE customer_id IN ('CUST000001','CUST000002','CUST000003') ORDER BY account_id",
+        "rightSql": "SELECT customer_id, full_name FROM customers WHERE customer_id IN ('CUST000001','CUST000002','CUST000003') ORDER BY customer_id",
+        "leftKey": "customer_id",
+        "rightKey": "customer_id",
+        "statsSql": "SELECT (SELECT COUNT(*) FROM accounts a JOIN customers c ON c.customer_id = a.customer_id) AS matched, (SELECT COUNT(*) FROM accounts a LEFT JOIN customers c ON c.customer_id = a.customer_id WHERE c.customer_id IS NULL) AS unmatched, (SELECT COUNT(*) FROM accounts) AS total",
+        "matchedLabel": "accounts matched to an owner",
+        "unmatchedLabel": "accounts with no owner (an INNER JOIN would drop these)",
+        "totalLabel": "accounts in total"
+      },
+      "expectedRowCount": 6500
+    },
+    {
+      "id": 4,
+      "module": "Connecting tables",
+      "title": "The Silent Accounts",
+      "question": "Which accounts have never sent a single transaction?",
+      "hint": "You need accounts with no partner on the transaction side. Which join keeps unmatched rows?",
+      "concept": "LEFT JOIN, IS NULL",
+      "tables": [
+        "accounts",
+        "transactions"
+      ],
+      "deepDive": false,
+      "sql": "SELECT a.account_id, a.customer_id, a.account_type, a.account_status, a.current_balance\nFROM accounts AS a\nLEFT JOIN transactions AS t ON t.sender_account = a.account_id\nWHERE t.transaction_id IS NULL\nORDER BY a.current_balance DESC;",
+      "steps": [
+        {
+          "clause": "FROM",
+          "text": "Start with every account."
+        },
+        {
+          "clause": "LEFT JOIN",
+          "text": "Attach transactions, but keep every account even if it has none. Accounts without a match get NULL in all the transaction columns."
+        },
+        {
+          "clause": "WHERE",
+          "text": "Keep only the rows where the transaction side is NULL. Those are the accounts that never sent money."
+        },
+        {
+          "clause": "IS NULL",
+          "text": "Use IS NULL, never = NULL. NULL means \"unknown or missing\", and nothing is ever equal to it."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Show the silent accounts holding the most money first."
+        }
+      ],
+      "insight": "LEFT JOIN plus IS NULL finds what is missing. Product teams use the same trick to find users who signed up but never made a first payment. Now look at the account_status column in your result: every one of these silent accounts is FROZEN or CLOSED, and every ACTIVE account has sent money at least once.",
+      "visual": {
+        "type": "join",
+        "kind": "left",
+        "leftTable": "accounts",
+        "rightTable": "transactions",
+        "leftSql": "SELECT account_id FROM accounts WHERE account_id IN ('ACC000001','ACC000009','ACC000031','ACC005251','ACC004035','ACC001426') ORDER BY account_id",
+        "rightSql": "SELECT sender_account, MIN(transaction_id) AS first_transaction FROM transactions WHERE sender_account IN ('ACC000001','ACC000009','ACC000031','ACC005251','ACC004035','ACC001426') GROUP BY sender_account ORDER BY sender_account",
+        "leftKey": "account_id",
+        "rightKey": "sender_account",
+        "statsSql": "SELECT (SELECT COUNT(DISTINCT sender_account) FROM transactions) AS matched, (SELECT COUNT(*) FROM accounts WHERE account_id NOT IN (SELECT sender_account FROM transactions)) AS unmatched, (SELECT COUNT(*) FROM accounts) AS total",
+        "matchedLabel": "accounts that have sent money",
+        "unmatchedLabel": "accounts that never have (kept by LEFT JOIN, shown with NULL)",
+        "totalLabel": "accounts in total"
+      },
+      "expectedRowCount": 372
+    },
+    {
+      "id": 5,
+      "module": "Connecting tables",
+      "title": "Follow the Payment",
+      "question": "For successful payments, who paid, which merchant received the money, and how much was it?",
+      "hint": "Trace the route: payment, then account, then person, plus the merchant. How many hops is that?",
+      "concept": "Joining three or more tables",
+      "tables": [
+        "transactions",
+        "accounts",
+        "customers",
+        "merchants"
+      ],
+      "deepDive": false,
+      "sql": "SELECT t.transaction_id, c.full_name AS customer, m.merchant_name, m.merchant_category, t.amount, t.channel\nFROM transactions AS t\nJOIN accounts AS a ON a.account_id = t.sender_account\nJOIN customers AS c ON c.customer_id = a.customer_id\nJOIN merchants AS m ON m.merchant_id = t.merchant_id\nWHERE t.transaction_type = 'PAYMENT' AND t.status = 'SUCCESS'\nORDER BY t.amount DESC;",
+      "steps": [
+        {
+          "clause": "FROM",
+          "text": "Start at transactions, because every payment lives there."
+        },
+        {
+          "clause": "JOIN accounts",
+          "text": "Hop 1: transactions.sender_account points to the account that paid."
+        },
+        {
+          "clause": "JOIN customers",
+          "text": "Hop 2: that account points to its owner, so we can show a name."
+        },
+        {
+          "clause": "JOIN merchants",
+          "text": "Hop 3: transactions.merchant_id points to who received the money."
+        },
+        {
+          "clause": "WHERE",
+          "text": "Keep only payments that succeeded. Transfers and withdrawals have no merchant, so they would not survive the merchants join anyway."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Show the largest payments first."
+        }
+      ],
+      "insight": "Each JOIN adds one hop along the keys. To write a multi-table query, trace the path on the evidence board first, then write one JOIN per hop.",
+      "visual": {
+        "type": "path",
+        "edges": [
+          [
+            "transactions",
+            "accounts"
+          ],
+          [
+            "accounts",
+            "customers"
+          ],
+          [
+            "transactions",
+            "merchants"
+          ]
+        ]
+      },
+      "expectedRowCount": 34595
+    },
+    {
+      "id": 6,
+      "module": "Connecting tables",
+      "title": "The Device Trail",
+      "question": "Which devices has account ACC003661 used, and how often?",
+      "hint": "Accounts and devices connect through a third table. Start from it.",
+      "concept": "Bridge tables, many-to-many",
+      "tables": [
+        "account_device_map",
+        "devices"
+      ],
+      "deepDive": false,
+      "sql": "SELECT d.device_id, d.device_type, d.os, d.browser, x.usage_count, x.last_used\nFROM account_device_map AS x\nJOIN devices AS d ON d.device_id = x.device_id\nWHERE x.account_id = 'ACC003661'\nORDER BY x.usage_count DESC;",
+      "steps": [
+        {
+          "clause": "FROM",
+          "text": "Start at account_device_map. It is a bridge table: each row says \"this account used that device\"."
+        },
+        {
+          "clause": "JOIN",
+          "text": "Look up each device_id in the devices table to find out what the device actually is."
+        },
+        {
+          "clause": "WHERE",
+          "text": "Keep only the rows for one account, ACC003661."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Show the most-used device first."
+        }
+      ],
+      "insight": "One account can use many devices and one device can serve many accounts. A relational database cannot store that directly in either table, so it adds a bridge table in the middle.",
+      "visual": {
+        "type": "path",
+        "edges": [
+          [
+            "accounts",
+            "account_device_map"
+          ],
+          [
+            "account_device_map",
+            "devices"
+          ]
+        ]
+      },
+      "expectedRowCount": 9
+    },
+    {
+      "id": 7,
+      "module": "Summarising",
+      "title": "Where Fraud Hides",
+      "question": "Which payment channel has the highest share of fraudulent transactions?",
+      "hint": "Group the transactions by channel, then average the 0/1 fraud flag.",
+      "concept": "GROUP BY, AVG, COUNT, SUM",
+      "tables": [
+        "transactions"
+      ],
+      "deepDive": false,
+      "sql": "SELECT channel,\n       ROUND(100.0 * AVG(fraud_label), 1) AS fraud_rate_pct,\n       SUM(fraud_label) AS fraud_cases,\n       COUNT(*) AS transactions\nFROM transactions\nGROUP BY channel\nORDER BY fraud_rate_pct DESC;",
+      "steps": [
+        {
+          "clause": "FROM",
+          "text": "Open transactions: 100,057 rows."
+        },
+        {
+          "clause": "GROUP BY",
+          "text": "Sort the rows into buckets, one bucket per channel (UPI, NEFT, RTGS and so on)."
+        },
+        {
+          "clause": "AVG",
+          "text": "fraud_label is 1 for fraud and 0 for normal. The average of a 0/1 column is the share of ones, which is the fraud rate."
+        },
+        {
+          "clause": "SUM / COUNT",
+          "text": "SUM(fraud_label) counts the fraud cases. COUNT(*) counts all rows in the bucket."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Rank the channels from riskiest to safest."
+        }
+      ],
+      "insight": "GROUP BY collapses many rows into one summary row per group. Averaging a 0/1 flag is a quick way to get a rate.",
+      "visual": {
+        "type": "bar",
+        "x": "channel",
+        "y": "fraud_rate_pct",
+        "yLabel": "Fraud rate (%)",
+        "format": "number"
+      },
+      "expectedRowCount": 7
+    },
+    {
+      "id": 8,
+      "module": "Summarising",
+      "title": "The Big Earners",
+      "question": "Which merchant categories took in more than 10 crore rupees in successful payments?",
+      "hint": "You filter rows before grouping and groups after. Which clause filters the totals?",
+      "concept": "HAVING, WHERE vs HAVING",
+      "tables": [
+        "transactions",
+        "merchants"
+      ],
+      "deepDive": false,
+      "sql": "SELECT m.merchant_category,\n       COUNT(*) AS payments,\n       ROUND(SUM(t.amount)) AS total_inr\nFROM transactions AS t\nJOIN merchants AS m ON m.merchant_id = t.merchant_id\nWHERE t.status = 'SUCCESS'\nGROUP BY m.merchant_category\nHAVING SUM(t.amount) > 100000000\nORDER BY total_inr DESC;",
+      "steps": [
+        {
+          "clause": "JOIN",
+          "text": "Connect each payment to its merchant so we know the category."
+        },
+        {
+          "clause": "WHERE",
+          "text": "Filter rows first: keep only successful payments."
+        },
+        {
+          "clause": "GROUP BY",
+          "text": "Group the surviving rows by merchant category and add up the amounts."
+        },
+        {
+          "clause": "HAVING",
+          "text": "Filter groups second: keep only categories whose total is above 100,000,000 (10 crore)."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Biggest category first."
+        }
+      ],
+      "insight": "WHERE filters rows before they are grouped. HAVING filters groups after they are summed. If your condition uses SUM, COUNT or AVG, it belongs in HAVING.",
+      "visual": {
+        "type": "bar",
+        "x": "merchant_category",
+        "y": "total_inr",
+        "yLabel": "Total payments (INR)",
+        "format": "inr"
+      },
+      "expectedRowCount": 3
+    },
+    {
+      "id": 9,
+      "module": "Deep dives",
+      "title": "Above the Line",
+      "question": "Which accounts hold more than the average balance?",
+      "hint": "Can you get the average balance from a query inside your query?",
+      "concept": "Subqueries",
+      "tables": [
+        "accounts"
+      ],
+      "deepDive": true,
+      "sql": "SELECT account_id, account_type, account_status, current_balance\nFROM accounts\nWHERE current_balance > (SELECT AVG(current_balance) FROM accounts)\nORDER BY current_balance DESC;",
+      "steps": [
+        {
+          "clause": "Inner query",
+          "text": "The query in brackets runs first and returns a single number: the average balance across all accounts."
+        },
+        {
+          "clause": "WHERE",
+          "text": "The outer query then keeps only accounts whose balance is above that number."
+        },
+        {
+          "clause": "SELECT",
+          "text": "Show the columns we care about."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Richest accounts first."
+        }
+      ],
+      "insight": "A subquery is a query inside a query. The inner one runs first and hands its answer to the outer one, so you never have to calculate the average by hand.",
+      "visual": {
+        "type": "subquery",
+        "innerSql": "SELECT ROUND(AVG(current_balance), 2) AS average_balance FROM accounts",
+        "label": "The inner query runs first and returns one number"
+      },
+      "expectedRowCount": 3100
+    },
+    {
+      "id": 10,
+      "module": "Deep dives",
+      "title": "The Shared-Device Theory",
+      "question": "Is fraud more common on devices that are shared by five or more accounts?",
+      "hint": "First count how many accounts share each device, then compare the fraud rates of the two groups.",
+      "concept": "CTE (WITH), CASE, testing a hypothesis",
+      "tables": [
+        "account_device_map",
+        "transactions"
+      ],
+      "deepDive": true,
+      "sql": "WITH device_sharing AS (\n  SELECT device_id, COUNT(DISTINCT account_id) AS accounts_on_device\n  FROM account_device_map\n  GROUP BY device_id\n)\nSELECT CASE WHEN ds.accounts_on_device >= 5 THEN '5+ accounts' ELSE 'fewer than 5' END AS device_group,\n       COUNT(*) AS transactions,\n       SUM(t.fraud_label) AS fraud_cases,\n       ROUND(100.0 * AVG(t.fraud_label), 2) AS fraud_rate_pct\nFROM transactions AS t\nJOIN device_sharing AS ds ON ds.device_id = t.device_id\nGROUP BY device_group\nORDER BY fraud_rate_pct DESC;",
+      "steps": [
+        {
+          "clause": "WITH",
+          "text": "Build a named, temporary result called device_sharing: for every device, how many different accounts use it."
+        },
+        {
+          "clause": "CASE",
+          "text": "Label each device as shared by 5+ accounts or not."
+        },
+        {
+          "clause": "JOIN",
+          "text": "Attach that label to every transaction through its device_id."
+        },
+        {
+          "clause": "GROUP BY",
+          "text": "Compare the fraud rate of the two groups."
+        }
+      ],
+      "insight": "Not every hypothesis survives the data. In this dataset, heavily shared devices do not show a higher fraud rate. A good analyst reports what the data says, even when it contradicts the story everyone expected.",
+      "visual": {
+        "type": "bar",
+        "x": "device_group",
+        "y": "fraud_rate_pct",
+        "yLabel": "Fraud rate (%)",
+        "format": "number"
+      },
+      "expectedRowCount": 2
+    },
+    {
+      "id": 11,
+      "module": "Deep dives",
+      "title": "The Top Three",
+      "question": "For every account, what are its three biggest transactions?",
+      "hint": "You want ranks that restart for every account. Which function numbers rows inside a group?",
+      "concept": "Window functions, ROW_NUMBER, PARTITION BY",
+      "tables": [
+        "transactions"
+      ],
+      "deepDive": true,
+      "sql": "SELECT sender_account, rank_in_account, transaction_id, amount, transaction_type\nFROM (\n  SELECT sender_account, transaction_id, amount, transaction_type,\n         ROW_NUMBER() OVER (PARTITION BY sender_account ORDER BY amount DESC) AS rank_in_account\n  FROM transactions\n)\nWHERE rank_in_account <= 3\nORDER BY sender_account, rank_in_account;",
+      "steps": [
+        {
+          "clause": "PARTITION BY",
+          "text": "Split the transactions into separate windows, one per sending account."
+        },
+        {
+          "clause": "ORDER BY",
+          "text": "Inside each window, line the transactions up from largest to smallest."
+        },
+        {
+          "clause": "ROW_NUMBER()",
+          "text": "Number the rows 1, 2, 3 and so on inside each window. The numbering restarts for every account."
+        },
+        {
+          "clause": "WHERE",
+          "text": "In the outer query, keep only rows numbered 3 or lower."
+        }
+      ],
+      "insight": "A window function ranks rows inside each group without collapsing them. GROUP BY would have squashed each account into one row and thrown the detail away.",
+      "visual": {
+        "type": "window",
+        "partitionColumn": "sender_account",
+        "rankColumn": "rank_in_account"
+      },
+      "expectedRowCount": 18384
+    },
+    {
+      "id": 12,
+      "module": "Deep dives",
+      "title": "The Slow Search",
+      "question": "How long does it take to find one account's transactions, and what does an index change?",
+      "hint": "Time the search first. What could let the database jump straight to one account's rows?",
+      "concept": "Indexes, EXPLAIN QUERY PLAN",
+      "tables": [
+        "transactions"
+      ],
+      "deepDive": true,
+      "sql": "SELECT COUNT(*) AS transactions, ROUND(SUM(amount)) AS total_sent\nFROM transactions\nWHERE sender_account = 'ACC005251';",
+      "steps": [
+        {
+          "clause": "Before",
+          "text": "With no index, the database checks all 100,057 rows one by one to find the 63 that belong to this account. That is called a scan."
+        },
+        {
+          "clause": "CREATE INDEX",
+          "text": "An index is a sorted list of sender_account values with pointers to the rows, like the index at the back of a book."
+        },
+        {
+          "clause": "After",
+          "text": "The same query now jumps straight to the matching entries. The plan changes from SCAN to SEARCH."
+        },
+        {
+          "clause": "Trade-off",
+          "text": "Indexes make reads faster but take space and make writes slightly slower. You index the columns you search by often."
+        }
+      ],
+      "insight": "An index is a sorted shortcut. The timings above were measured live in your browser, so your numbers will differ from anyone else's.",
+      "visual": {
+        "type": "plan",
+        "planSql": "EXPLAIN QUERY PLAN SELECT COUNT(*) AS transactions, ROUND(SUM(amount)) AS total_sent FROM transactions WHERE sender_account = 'ACC005251'",
+        "indexSql": "CREATE INDEX idx_txn_sender ON transactions(sender_account)",
+        "dropSql": "DROP INDEX IF EXISTS idx_txn_sender",
+        "runs": 30
+      },
+      "expectedRowCount": 1
+    },
+    {
+      "id": 13,
+      "module": "Deep dives",
+      "title": "Why So Many Tables?",
+      "question": "What would this data look like if the bank kept everything in one big table?",
+      "hint": "Look at which columns repeat on every row. What does that tell you about where they should live?",
+      "concept": "Normalization",
+      "tables": [
+        "customers",
+        "accounts"
+      ],
+      "deepDive": true,
+      "sql": "SELECT c.customer_id, c.full_name, c.city, c.kyc_level, a.account_id, a.account_type, a.bank_name\nFROM customers AS c\nJOIN accounts AS a ON a.customer_id = c.customer_id\nWHERE c.customer_id IN ('CUST000039', 'CUST000051', 'CUST000052')\nORDER BY c.customer_id, a.account_id;",
+      "steps": [
+        {
+          "clause": "JOIN",
+          "text": "This query glues customers and accounts back together, which is what a single big table would look like."
+        },
+        {
+          "clause": "WHERE",
+          "text": "We picked three customers who each own three accounts."
+        },
+        {
+          "clause": "Look closely",
+          "text": "Each customer's name, city and KYC level repeats on every one of their account rows."
+        },
+        {
+          "clause": "Why it matters",
+          "text": "If a customer moves city, a flat table forces you to edit three rows and risk missing one. The split design stores the city once, in customers."
+        }
+      ],
+      "insight": "Normalization means storing each fact in exactly one place and linking to it with keys. That is why the bank has eight tables and not one.",
+      "visual": {
+        "type": "normalize",
+        "repeatedColumns": [
+          "customer_id",
+          "full_name",
+          "city",
+          "kyc_level"
+        ],
+        "keyColumn": "customer_id"
+      },
+      "expectedRowCount": 9
+    }
+  ]
+}
