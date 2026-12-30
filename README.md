@@ -1,101 +1,100 @@
 # SQLeuth
 
-**An interactive SQL learning environment built around real-world data exploration and problem-solving.**
+**Learn SQL by investigating a bank.** 13 guided cases on a synthetic Indian retail-bank database, running entirely in your browser.
 
-SQLeuth is a browser-based SQL learning platform designed to help users develop practical database skills through realistic scenarios, guided exercises and hands-on query execution.
+**Live demo:** https://sq-leuth.vercel.app
 
-Rather than relying solely on syntax-based tutorials, SQLeuth provides an environment where learners can explore a structured banking dataset, investigate business scenarios, write SQL queries and understand the results of their analysis.
+## The problem
 
-## Overview
+Beginners often learn SQL as a list of separate commands on tiny toy tables. It is hard to see how tables connect or what a query does to the rows. SQLeuth teaches each concept on one connected dataset and shows what happens behind the query.
 
-Learning SQL involves more than understanding individual commands. It requires the ability to interpret data, identify relationships between tables, formulate queries and derive meaningful insights.
+## Research
 
-SQLeuth addresses this learning gap by combining an interactive SQL playground with scenario-based learning and visual explanations.
+I surveyed 22 students (mostly friends and classmates) before building.
 
-The platform uses a synthetic banking dataset to create practical learning experiences without exposing real customer information.
-
-## Core Capabilities
-
-### Interactive SQL Playground
-- Write and execute SQL queries directly in the browser.
-- Explore data through an interactive query environment.
-- View query outputs in a structured tabular format.
-- Experiment with SQL statements in a practical setting.
-
-### Scenario-Based Learning
-- 13 guided learning cases built around banking-related scenarios.
-- Structured exercises that connect SQL concepts to practical problems.
-- Opportunities to investigate datasets and develop query-solving approaches.
-
-### Database Exploration
-- Explore an interconnected synthetic banking database containing 8 tables.
-- Understand table structures, columns and relationships.
-- Work with realistic relational data rather than disconnected sample queries.
-
-### Visual Learning Components
-- Interactive representations of database concepts and query behaviour.
-- Visual explanations designed to make complex SQL operations easier to understand.
-- Supporting components for exploring data relationships and query results.
-
-### Self-Assessment
-- Practice SQL through structured assessments.
-- Evaluate understanding through hands-on exercises.
-- Build confidence through independent problem-solving.
-
-## Technology Stack
-
-| Layer | Technologies |
+| Finding | Product decision |
 |---|---|
-| Frontend | React, JavaScript |
-| Build Tool | Vite |
-| Styling | Tailwind CSS |
-| Database Engine | SQLite |
-| In-Browser SQL Execution | SQL.js |
-| Backend | Python |
-| Deployment | Vercel |
+| Window functions and indexes were rated lowest (3.27 out of 5) | 5 of the 13 cases are deep dives |
+| JOINs averaged 4.05, so my "joins are the biggest pain" hypothesis was wrong | Joins became a bridge, not the headline |
+| 17 of 22 had never used a visual tool to learn SQL | Visuals support the cases |
+| Several asked for one connected scenario | One bank dataset for every case |
 
-## System Architecture
+The sample is small and self-reported, so it shows direction, not proof.
 
-SQLeuth uses a browser-based database execution approach for its core SQL learning experience.
+## The 13 cases
 
-1. The frontend loads the compressed SQLite database from its public assets.
-2. SQL.js initializes the SQLite database within the browser.
-3. Users submit SQL queries through the interactive playground.
-4. Queries are executed against the loaded database.
-5. Results are displayed in the application for further exploration and analysis.
+| # | Case | Concept |
+|---|---|---|
+| **Foundations** | | |
+| 1 | The Big Balances | WHERE, AND, ORDER BY |
+| 2 | The Ten Biggest Moves | ORDER BY, LIMIT |
+| **Connecting tables** | | |
+| 3 | Who Owns What | INNER JOIN, primary and foreign keys |
+| 4 | The Silent Accounts | LEFT JOIN, IS NULL |
+| 5 | Follow the Payment | Joining three or more tables |
+| 6 | The Device Trail | Bridge tables, many-to-many |
+| **Summarising** | | |
+| 7 | Where Fraud Hides | GROUP BY, AVG, COUNT, SUM |
+| 8 | The Big Earners | HAVING vs WHERE |
+| **Deep dives** | | |
+| 9 | Above the Line | Subqueries |
+| 10 | The Shared-Device Theory | CTEs, CASE, testing a hypothesis |
+| 11 | The Top Three | Window functions |
+| 12 | The Slow Search | Indexes, query plans |
+| 13 | Why So Many Tables? | Normalization |
 
-This approach enables SQL practice without requiring a separate database server for the core query execution workflow.
+## Features
 
-## Project Structure
+- Visual explanations: row matching for joins, bar charts, window groups and an index speed race
+- Evidence board showing the 8 tables and how their keys connect
+- Step-by-step explanation and an optional hint for every case
+- "That makes sense" / "Still confusing" feedback
+- Progress saved in your browser, with no sign-up
 
-```text
-SQLeuth/
-├── backend/
-│   ├── server.py
-│   ├── requirements.txt
-│   └── pytest.ini
-│
-├── frontend/
-│   ├── public/
-│   │   ├── sqleuth.sqlite.gz
-│   │   ├── sql-wasm.js
-│   │   ├── sql-wasm.wasm
-│   │   └── sql-worker.js
-│   │
-│   ├── src/
-│   │   ├── components/
-│   │   ├── data/
-│   │   │   ├── cases.json
-│   │   │   ├── productNotes.json
-│   │   │   └── schema.js
-│   │   ├── db/
-│   │   ├── lib/
-│   │   ├── pages/
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   │
-│   ├── package.json
-│   └── vite.config.js
-│
-└── README.md
+Each case runs a prepared query. A free-text SQL editor was deliberately left out of this version.
+
+## Data
+
+| Table | Rows |
+|---|---|
+| transactions | 100,057 |
+| account_ip_map | 20,419 |
+| account_device_map | 16,637 |
+| ip_addresses | 8,000 |
+| accounts | 6,500 |
+| devices | 5,800 |
+| customers | 5,000 |
+| merchants | 1,000 |
+
+All records are synthetic and contain no real customers. Some values, such as account balances, are unrealistically high.
+
+## Success metrics
+
+- **North star:** learners who complete at least 5 cases in their first session
+- **Supporting:** time to first case, "Still confusing" rate per case, self-rated confidence before and after
+- **Guardrails:** dataset load time and query errors
+
+## Tech stack
+
+React, Vite, Tailwind CSS, SQLite via sql.js in a Web Worker, deployed on Vercel. There is no backend.
+
+## Run locally
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+- Open `/selftest` to check all 13 queries against their expected row counts.
+- For optional analytics, add `VITE_POSTHOG_KEY=your_key` to `frontend/.env.local`.
+
+## Roadmap
+
+- **Now:** watch where learners drop off and talk to five of them
+- **Next:** rewrite the most confusing case and add five more on the hardest topics
+- **Later:** a guarded SQL editor, a second dataset and shareable case links
+
+## Credits
+
+Panda, A. (2026). *Multi-Dimensional Banking Dataset for Fraud Research* (Version 1). Mendeley Data. https://doi.org/10.17632/wsc4tkgk26.1. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Converted from CSV to SQLite with keys added.
